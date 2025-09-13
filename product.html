@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منتجات المتجر الطبي</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body { direction: rtl; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; scroll-behavior: smooth; }
+  .hover-scale { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+  .hover-scale:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.15); }
+  .card-img-top { height: 200px; object-fit: cover; }
+  #cart-count { position: absolute; top: 0; right: 0; background: red; color: white; border-radius: 50%; font-size: 12px; width: 20px; height: 20px; text-align: center; }
+  /* Cart modal */
+  #cart-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(3px); justify-content: center; align-items: center; z-index: 9999; padding: 20px; }
+  #cart-content { background: #fff; padding: 25px; width: 100%; max-width: 500px; max-height: 80%; overflow-y: auto; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); position: relative; }
+  .cart-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item img { width: 70px; height: 70px; object-fit: cover; border-radius: 10px; margin-right: 10px; flex-shrink: 0; }
+  .cart-item-details { flex-grow: 1; padding: 0 10px; }
+  .cart-item-details span.name { display: block; font-weight: 600; font-size: 1rem; margin-bottom: 5px; }
+  .cart-item-details span.price { color: #28a745; font-weight: bold; }
+  .cart-item input { width: 55px; padding: 5px 8px; text-align: center; border-radius: 5px; border: 1px solid #ccc; margin-right: 10px; }
+  .cart-item button { background: #dc3545; border: none; color: #fff; padding: 6px 12px; border-radius: 5px; cursor: pointer; transition: background 0.3s; }
+  .cart-item button:hover { background: #c82333; }
+  #checkout-cart, #close-cart { border-radius: 8px; padding: 8px 18px; font-size: 0.95rem; }
+  #checkout-cart { transition: background 0.3s; }
+  #checkout-cart:hover { background: #218838; }
+</style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+  <div class="container">
+    <a class="navbar-brand" href="#">Elderlymed Devices</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="product.html">Products</a></li>
+        <li class="nav-item"><a class="nav-link" href="Contact.html">Contact</a></li>
+        <li class="nav-item">
+          <a class="nav-link position-relative" href="#" id="open-cart">
+            Cart 🛒
+            <span id="cart-count">0</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<section class="py-5 bg-light">
+  <div class="container">
+    <h2 class="text-center mb-5">منتجاتنا</h2>
+    <div class="row g-4" id="products-container"></div>
+  </div>
+</section>
+
+<div id="cart-modal">
+  <div id="cart-content">
+    <h4 class="mb-3">سلة التسوق</h4>
+    <div id="cart-items" class="mb-3"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="fw-bold">المجموع:</span>
+      <span id="cart-total" class="fs-5 text-success">0$</span>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button id="checkout-cart" class="btn btn-success me-2">إتمام الطلب</button>
+      <button id="close-cart" class="btn btn-secondary">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const apiUrl = "http://localhost:3000/products"; // الرابط الصحيح لسيرفر Node.js
+const container = document.getElementById("products-container");
+let cart = [];
+
+function updateCartCount() {
+  document.getElementById("cart-count").textContent = cart.reduce((acc, p) => acc + p.quantity, 0);
+}
+
+function updateCartDisplay() {
+  const cartItemsDiv = document.getElementById("cart-items");
+  const cartTotal = document.getElementById("cart-total");
+  cartItemsDiv.innerHTML = "";
+  let total = 0;
+
+  cart.forEach((p, index) => {
+    total += p.price * p.quantity;
+    const div = document.createElement("div");
+    div.classList.add("cart-item");
+    div.innerHTML = `
+      <img src="${p.image}" alt="${p.name}">
+      <div class="cart-item-details">
+        <span class="name">${p.name}</span>
+        <span class="price">$${p.price}</span>
+      </div>
+      <input type="number" min="1" max="3" value="${p.quantity}" data-index="${index}">
+      <button data-index="${index}">×</button>
+    `;
+    cartItemsDiv.appendChild(div);
+
+    div.querySelector("input").addEventListener("change", (e) => {
+      const idx = e.target.dataset.index;
+      let val = parseInt(e.target.value);
+      if (val < 1) val = 1;
+      if (val > 3) { val = 3; alert("الحد الأقصى 3 أجهزة لكل منتج"); }
+      cart[idx].quantity = val;
+      e.target.value = val;
+      updateCartCount();
+      updateCartDisplay();
+    });
+
+    div.querySelector("button").addEventListener("click", (e) => {
+      const idx = e.target.dataset.index;
+      cart.splice(idx, 1);
+      updateCartCount();
+      updateCartDisplay();
+    });
+  });
+
+  cartTotal.textContent = total + "$";
+}
+
+// جلب المنتجات من Node.js API
+async function loadProducts() {
+  try {
+    const res = await fetch(apiUrl);
+    const products = await res.json();
+    container.innerHTML = "";
+    products.forEach(p => {
+      const card = document.createElement("div");
+      card.classList.add("col-md-4");
+      card.innerHTML = `
+        <div class="card border-0 shadow-sm h-100 hover-scale">
+          <img src="${p.image}" class="card-img-top" alt="${p.name}">
+          <div class="card-body text-center">
+            <h5 class="card-title">${p.name}</h5>
+            <p class="card-text text-muted">${p.description}</p>
+            <p class="fw-bold">${p.price}$</p>
+            <button class="btn btn-primary btn-sm add-to-cart" ${p.stock === 0 ? "disabled" : ""}>
+              ${p.stock === 0 ? "Sold Out" : "إضافة للسلة"}
+            </button>
+            <a href="details.html?id=${p.id}" class="btn btn-outline-secondary btn-sm mt-2">View Details</a>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+
+      card.querySelector(".add-to-cart")?.addEventListener("click", () => {
+        const existing = cart.find(item => item.id === p.id);
+        if(existing){
+          if(existing.quantity < 3) existing.quantity += 1;
+          else { alert("يمكنك إضافة 3 فقط من هذا المنتج"); return; }
+        } else {
+          cart.push({...p, quantity: 1});
+        }
+        updateCartCount();
+        updateCartDisplay();
+      });
+    });
+  } catch(err) {
+    console.error("خطأ في جلب البيانات:", err);
+    alert("لا يمكن جلب البيانات. تأكد أن السيرفر يعمل.");
+  }
+}
+
+loadProducts();
+
+// Cart modal
+document.getElementById("open-cart").addEventListener("click", (e) => {
+  e.preventDefault();
+  document.getElementById("cart-modal").style.display = "flex";
+});
+document.getElementById("close-cart").addEventListener("click", () => {
+  document.getElementById("cart-modal").style.display = "none";
+});
+
+// Checkout
+document.getElementById("checkout-cart").addEventListener("click", () => {
+  if(cart.length === 0){
+    alert("سلة التسوق فارغة!");
+    return;
+  }
+  
+  // حفظ السلة في localStorage
+  localStorage.setItem("cart", JSON.stringify(cart));
+  
+  // الانتقال لصفحة checkout بدون تمرير بيانات عبر الرابط
+  window.location.href = "checkout.html";
+});
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إدارة المنتجات</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { direction: rtl; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding:20px; }
+.card-img-top { height:150px; object-fit:cover; }
+</style>
+</head>
+<body>
+
+<h2>إدارة المنتجات</h2>
+<div id="products-container" class="row g-4 mt-3"></div>
+<button type="button" class="btn btn-secondary" onclick="window.location.href='admin-dashboard.html'">رجوع للقائمة</button>
+
+<script>
+const apiUrl = 'http://localhost:3000/products';
+
+async function loadProducts() {
+    try {
+        const res = await fetch(apiUrl);
+        const products = await res.json();
+        displayProducts(products);
+    } catch(err) {
+        console.error("خطأ في جلب البيانات:", err);
+        alert("لا يمكن جلب البيانات. تأكد أن السيرفر يعمل.");
+    }
+}
+
+function displayProducts(products){
+    const container = document.getElementById('products-container');
+    container.innerHTML = '';
+    products.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'col-md-4';
+        div.innerHTML = `
+        <div class="card h-100">
+            <img src="${p.image}" class="card-img-top" alt="${p.name}">
+            <div class="card-body">
+                <h5>${p.name}</h5>
+                <p>${p.description}</p>
+                <p>السعر: $${p.price}</p>
+                <p>الكمية المتوفرة: ${p.stock}</p>
+                <button class="btn btn-warning btn-sm edit-btn">تعديل</button>
+                <button class="btn btn-danger btn-sm delete-btn">حذف</button>
+            </div>
+        </div>`;
+        container.appendChild(div);
+
+        div.querySelector('.edit-btn').addEventListener('click', async () => {
+            const newName = prompt("اسم المنتج:", p.name);
+            const newPrice = prompt("السعر:", p.price);
+            const newDesc = prompt("الوصف:", p.description);
+            const newImage = prompt("رابط الصورة:", p.image);
+            const newStock = prompt("الكمية:", p.stock);
+            if(newName && newPrice && newDesc && newImage && newStock != null){
+                await fetch(`${apiUrl}/${p.id}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        name: newName,
+                        price: parseFloat(newPrice),
+                        description: newDesc,
+                        image: newImage,
+                        stock: parseInt(newStock)
+                    })
+                });
+                loadProducts();
+            }
+        });
+
+        div.querySelector('.delete-btn').addEventListener('click', async () => {
+            if(confirm('هل تريد حذف هذا المنتج؟')){
+                await fetch(`${apiUrl}/${p.id}`, { method: 'DELETE' });
+                loadProducts();
+            }
+        });
+    });
+}
+
+loadProducts();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عرض الطلبات</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body style="direction:rtl; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding:20px;">
+
+<h2>الطلبات</h2>
+<div id="orders-container" class="list-group mb-3"></div>
+<button class="btn btn-secondary mb-3" onclick="window.location.href='admin-dashboard.html'">رجوع للقائمة</button>
+
+<script>
+if(sessionStorage.getItem('adminLoggedIn') !== 'true'){
+  alert('يجب تسجيل الدخول أولاً!');
+  window.location.href = 'login.html';
+}
+
+const apiUrl = "http://localhost:3000/api/orders";// رابط API الصحيح
+
+async function loadOrders(){
+    try {
+        const res = await fetch(apiUrl);
+        if(!res.ok) throw new Error('حدث خطأ أثناء جلب الطلبات');
+        const orders = await res.json();
+
+        const container = document.getElementById('orders-container');
+        if(orders.length === 0){
+            container.innerHTML = '<p>لا يوجد طلبات حالياً.</p>';
+            return;
+        }
+
+        container.innerHTML = "";
+        orders.forEach(o => {
+            const div = document.createElement('div');
+            div.className = 'list-group-item';
+
+            let productsList = [];
+            try { productsList = JSON.parse(o.items); } catch(e){}
+
+            div.innerHTML = `
+                <strong>الطلب #${o.id}</strong><br>
+                العميل: ${o.name}<br>
+                البريد: ${o.email}<br>
+                الهاتف: ${o.phone}<br>
+                المنتجات: ${productsList.map(p => `${p.name} (x${p.quantity})`).join(', ')}<br>
+                الإجمالي: $${o.total_price}<br>
+                <button class="btn btn-danger btn-sm mt-2" data-id="${o.id}">حذف الطلب</button>
+            `;
+
+            div.querySelector("button").addEventListener("click", async (e)=>{
+                const id = e.target.dataset.id;
+                if(confirm("هل أنت متأكد من حذف هذا الطلب؟")){
+                    const delRes = await fetch(`${apiUrl}/${id}`, { method:'DELETE' });
+                    if(!delRes.ok) alert('فشل حذف الطلب');
+                    else loadOrders();
+                }
+            });
+
+            container.appendChild(div);
+        });
+
+    } catch(err){
+        console.error(err);
+        document.getElementById('orders-container').innerHTML = `<p style="color:red;">${err.message}</p>`;
+    }
+}
+
+loadOrders();
+
+</script>
+
+</body>
+</html>

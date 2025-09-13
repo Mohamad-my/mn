@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>نموذج تسجيل (إيميل وباسورد)</title>
+  <style>
+    body {
+      font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: #f4f6f8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      direction: rtl; /* للعرض بالعربية من اليمين */
+    }
+    .card {
+      background: #fff;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(20,30,40,0.08);
+      width: 360px;
+    }
+    h1 { margin: 0 0 12px 0; font-size: 20px; }
+    label { display:block; margin: 10px 0 6px; font-size: 14px; }
+    input[type="email"], input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #d6dbe0;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    .row { display:flex; gap:8px; align-items:center; margin-top:8px; }
+    .show-toggle {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      color: #0b67c2;
+      padding: 6px;
+    }
+    .btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      background: #0b67c2;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .error { color: #b00020; font-size: 13px; margin-top:6px; display:none; }
+    .small { font-size: 13px; color:#55606a; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h1>تسجيل الدخول</h1>
+
+    <form id="loginForm" novalidate>
+      <label for="email">البريد الإلكتروني</label>
+      <input id="email" name="email" type="email" placeholder="example@domain.com" required />
+      <div id="emailError" class="error">الرجاء إدخال بريد إلكتروني صالح.</div>
+
+      <label for="password">كلمة السر</label>
+      <div style="position:relative;">
+        <input id="password" name="password" type="password" minlength="6" placeholder="أدخل كلمة السر" required />
+        <button type="button" class="show-toggle" id="togglePwd" aria-label="عرض كلمة السر" style="position:absolute; left:6px; top:8px;">
+          عرض
+        </button>
+      </div>
+      <div id="pwdError" class="error">كلمة السر يجب أن تكون 6 أحرف على الأقل.</div>
+
+      <div class="small">لن نشارك معلوماتك مع أي جهة. (هذه نسخة تجريبية — عدّل السلوك حسب الحاجة)</div>
+
+      <button class="btn" type="submit">دخول</button>
+    </form>
+  </div>
+
+  <script>
+const form = document.getElementById('loginForm');
+const emailEl = document.getElementById('email');
+const pwdEl = document.getElementById('password');
+const emailError = document.getElementById('emailError');
+const pwdError = document.getElementById('pwdError');
+const toggle = document.getElementById('togglePwd');
+
+toggle.addEventListener('click', () => {
+  if (pwdEl.type === 'password') {
+    pwdEl.type = 'text';
+    toggle.textContent = 'إخفاء';
+  } else {
+    pwdEl.type = 'password';
+    toggle.textContent = 'عرض';
+  }
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  let valid = true;
+  if (!emailEl.checkValidity()) { emailError.style.display = 'block'; valid = false; } 
+  else { emailError.style.display = 'none'; }
+  
+  if (pwdEl.value.length < 6) { pwdError.style.display = 'block'; valid = false; } 
+  else { pwdError.style.display = 'none'; }
+
+  if (!valid) return;
+
+  // جلب بيانات admins من JSON
+  const res = await fetch('admin.json');
+  const admins = await res.json();
+
+  const found = admins.find(a => a.email === emailEl.value && a.password === pwdEl.value);
+
+  if (found) {
+    // تخزين حالة تسجيل الدخول في sessionStorage
+    sessionStorage.setItem('adminLoggedIn', 'true');
+    sessionStorage.setItem('adminEmail', found.email);
+
+    alert('تم تسجيل الدخول بنجاح!');
+    window.location.href = "admin-dashboard.html";
+  } else {
+    alert('البريد الإلكتروني أو كلمة المرور غير صحيحة!');
+  }
+});
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الخروج</title>
+<script>
+  // حذف بيانات تسجيل الدخول
+  sessionStorage.removeItem('adminLoggedIn');
+  sessionStorage.removeItem('adminEmail');
+
+  // إعادة التوجيه لصفحة تسجيل الدخول بعد ثانيتين
+  setTimeout(() => {
+    window.location.href = 'admin.html';
+  }, 1000);
+</script>
+</head>
+<body style="direction:rtl; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding:20px;">
+  <h2>جارٍ تسجيل الخروج...</h2>
+  <p>سيتم إعادة توجيهك إلى صفحة تسجيل الدخول قريباً.</p>
+</body>
+</html>

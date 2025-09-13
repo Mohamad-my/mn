@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم الأدمن</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body { direction: rtl; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding:20px; }
+  .menu-btn { width: 100%; margin: 10px 0; padding: 20px; font-size: 18px; }
+  .messages-container { margin-top: 40px; }
+  .message-card { border: 1px solid #ccc; padding: 15px; border-radius: 10px; margin-bottom: 15px; }
+  .message-card h5 { margin-bottom: 5px; }
+  .message-card p { margin-bottom: 0; }
+   .btn-messages {
+    background-color: #6f42c1; /* اللون البنفسجي */
+    color: white;
+  }
+  .btn-messages:hover {
+    background-color: #5936a2; /* عند المرور بالفأرة */
+  }
+</style>
+</head>
+<body>
+
+<h2>لوحة تحكم الأدمن</h2>
+<p>اختر الوظيفة التي تريدها:</p>
+
+<div>
+  <button class="btn btn-success menu-btn" onclick="window.location.href='add-product.html'">إضافة منتج جديد</button>
+<button class="btn btn-primary menu-btn" onclick="window.location.href='manage-products.html'">إدارة المنتجات (تعديل وحذف)</button>
+<button class="btn btn-warning menu-btn" onclick="window.location.href='orders.html'">عرض الطلبات</button>
+<button class="btn btn-info menu-btn" onclick="window.location.href='contact-messages.html'">رسائل الزبائن</button>
+<button class="btn btn-danger menu-btn" onclick="window.location.href='logout.html'">تسجيل الخروج</button>
+
+</div>
+
+
+
+<script>
+// منع الوصول للوحة التحكم إذا لم يسجل admin الدخول
+if(sessionStorage.getItem('adminLoggedIn') !== 'true'){
+  alert('يجب تسجيل الدخول أولاً!');
+  window.location.href = 'admin.html';
+}
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
